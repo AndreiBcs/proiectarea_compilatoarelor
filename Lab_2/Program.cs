@@ -215,7 +215,6 @@ public static class AnalizorLR
         var neterminale = gramatica.Neterminale;
         var latime = Math.Max(6, terminale.Concat(neterminale).Max(s => s.Length) + 1);
         
-        Console.WriteLine("\nCelulele goale indică erori.");
         Console.WriteLine($"Stare | {"TA".PadRight(terminale.Length * latime)} | TS");
         Console.WriteLine($"      |{Celule(terminale)} |{Celule(neterminale)}");
 
