@@ -1,7 +1,9 @@
 ﻿// ReSharper disable InconsistentNaming
+using Lab_1;
+
 namespace Lab_2;
 
-internal class ProductieLR
+public class ProductieLR
 {
     public int Numar { get; init; }
     public string Stanga { get; init; } = "";
@@ -9,15 +11,49 @@ internal class ProductieLR
 
     public static List<ProductieLR> GetProductii()
     {
-        return
-        [
-            new ProductieLR { Numar = 1, Stanga = "E", Dreapta = ["E", "+", "T"] },
-            new ProductieLR { Numar = 2, Stanga = "E", Dreapta = ["T"] },
-            new ProductieLR { Numar = 3, Stanga = "T", Dreapta = ["T", "*", "F"] },
-            new ProductieLR { Numar = 4, Stanga = "T", Dreapta = ["F"] },
-            new ProductieLR { Numar = 5, Stanga = "F", Dreapta = ["(", "E", ")"] },
-            new ProductieLR { Numar = 6, Stanga = "F", Dreapta = ["id"] }
-        ];
+        return GetProductii(new Gramatica
+        {
+            Start = "E",
+            Neterminale = ["E", "T", "F"],
+            Terminale = ["id", "+", "*", "(", ")"],
+            Productii = new Dictionary<string, List<string>>
+            {
+                ["E"] = ["E+T", "T"],
+                ["T"] = ["T*F", "F"],
+                ["F"] = ["(E)", "id"]
+            }
+        });
+    }
+
+    public static List<ProductieLR> GetProductii(Gramatica gramatica)
+    {
+        var simboluri = gramatica.Neterminale.Concat(gramatica.Terminale);
+        List<ProductieLR> productii = [];
+        foreach (var (stanga, alternative) in gramatica.Productii)
+        {
+            foreach (var dreapta in alternative)
+            {
+                productii.Add(new ProductieLR
+                {
+                    Numar = productii.Count + 1,
+                    Stanga = stanga,
+                    Dreapta = dreapta.Trim() == Gramatica.SirVid ? [] : Gramatica.SeparaSimboluri(dreapta, simboluri)
+                });
+            }
+        }
+        return productii;
+    }
+
+    public override string ToString()
+    {
+        var dreapta = Dreapta.Count == 0 ? Gramatica.SirVid : string.Join(" ", Dreapta);
+        return $"{Stanga} -> {dreapta}";
+    }
+
+    public static void AfiseazaProductii(IEnumerable<ProductieLR> productii)
+    {
+        foreach (var productie in productii)
+            Console.WriteLine($"{productie.Numar}. {productie}");
     }
 }
 
@@ -40,7 +76,7 @@ internal class Program
         { 1, new Dictionary<string, string>
             {
                 { "+", "d6" },
-                { "$", "acc" }
+                { Gramatica.Sfarsit, "acc" }
             }
         },
         { 2, new Dictionary<string, string>
@@ -48,7 +84,7 @@ internal class Program
                 { "+", "r2" },
                 { "*", "d7" },
                 { ")", "r2" },
-                { "$", "r2" }
+                { Gramatica.Sfarsit, "r2" }
             }
         },
         { 3, new Dictionary<string, string>
@@ -56,7 +92,7 @@ internal class Program
                 { "+", "r4" },
                 { "*", "r4" },
                 { ")", "r4" },
-                { "$", "r4" }
+                { Gramatica.Sfarsit, "r4" }
             }
         },
         { 4, new Dictionary<string, string>
@@ -70,7 +106,7 @@ internal class Program
                 { "+", "r6" },
                 { "*", "r6" },
                 { ")", "r6" },
-                { "$", "r6" }
+                { Gramatica.Sfarsit, "r6" }
             }
         },
         { 6, new Dictionary<string, string>
@@ -96,7 +132,7 @@ internal class Program
                 { "+", "r1" },
                 { "*", "d7" },
                 { ")", "r1" },
-                { "$", "r1" }
+                { Gramatica.Sfarsit, "r1" }
             }
         },
         { 10, new Dictionary<string, string>
@@ -104,7 +140,7 @@ internal class Program
                 { "+", "r3" },
                 { "*", "r3" },
                 { ")", "r3" },
-                { "$", "r3" }
+                { Gramatica.Sfarsit, "r3" }
             }
         },
         { 11, new Dictionary<string, string>
@@ -112,7 +148,7 @@ internal class Program
                 { "+", "r5" },
                 { "*", "r5" },
                 { ")", "r5" },
-                { "$", "r5" }
+                { Gramatica.Sfarsit, "r5" }
             }
         }
     };
@@ -155,13 +191,6 @@ internal class Program
     
     private static void Main()
     {
-        Stack<ElementStiva> stiva = new();
-        stiva.Push(new ElementStiva
-        {
-            Simbol = "$", 
-            Stare = 0
-        });
-
         Console.WriteLine("introdu sirul de validat:");
         var inputLine = Console.ReadLine();
         if (string.IsNullOrWhiteSpace(inputLine))
@@ -170,37 +199,73 @@ internal class Program
             return;
         }
 
-        var intrare = inputLine.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
+        var intrare = inputLine.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        AnalizorLR.Analizeaza(intrare, ProductieLR.GetProductii(), TA, TS);
+    }
+}
+
+public static class AnalizorLR
+{
+    public static void AfiseazaTabele(
+        Gramatica gramatica,
+        Dictionary<int, Dictionary<string, string>> ta,
+        Dictionary<int, Dictionary<string, int>> ts)
+    {
+        var terminale = gramatica.Terminale.Append(Gramatica.Sfarsit).ToArray();
+        var neterminale = gramatica.Neterminale;
+        var latime = Math.Max(6, terminale.Concat(neterminale).Max(s => s.Length) + 1);
         
-        intrare.Add("$");
+        Console.WriteLine("\nCelulele goale indică erori.");
+        Console.WriteLine($"Stare | {"TA".PadRight(terminale.Length * latime)} | TS");
+        Console.WriteLine($"      |{Celule(terminale)} |{Celule(neterminale)}");
+
+        for (var i = 0; i < ta.Count; i++)
+        {
+            var i1 = i;
+            var actiuni = terminale.Select(s => ta[i1].GetValueOrDefault(s) ?? "");
+            var i2 = i;
+            var salturi = neterminale.Select(s => ts[i2].TryGetValue(s, out var salt) ? salt.ToString() : "");
+            Console.WriteLine($"{i,5} |{Celule(actiuni)} |{Celule(salturi)}");
+        }
+
+        return;
+
+        string Celule(IEnumerable<string> valori) => string.Concat(valori.Select(v => v.PadLeft(latime)));
+    }
+
+    public static bool Analizeaza(
+        IReadOnlyList<string> intrare,
+        IReadOnlyList<ProductieLR> productii,
+        Dictionary<int, Dictionary<string, string>> TA,
+        Dictionary<int, Dictionary<string, int>> TS)
+    {
+        if (intrare.Contains(Gramatica.Sfarsit))
+        {
+            Console.WriteLine("Eroare: $ este rezervat pentru sfarsitul sirului.");
+            return false;
+        }
+
+        Stack<ElementStiva> stiva = new();
+        stiva.Push(new ElementStiva { Simbol = Gramatica.Sfarsit, Stare = 0 });
 
         var pozitieIntrare = 0;
-        var productii = ProductieLR.GetProductii();
 
         while (true)
         {
-            if (pozitieIntrare >= intrare.Count)
-            {
-                Console.WriteLine("eroare: s-a terminat sirul de intrare");
-                return;
-            }
-            
             var stareCurenta = stiva.Peek().Stare;
-            var simbolCurent = intrare[pozitieIntrare];
-            
-            if (!TA.TryGetValue(stareCurenta, out var value) 
-                || !value.ContainsKey(simbolCurent))
-            {
-                Console.WriteLine("eroare: sintaxa invalida");
-                return;
-            }
+            var simbolCurent = pozitieIntrare == intrare.Count ? Gramatica.Sfarsit : intrare[pozitieIntrare];
 
-            var actiune = TA[stareCurenta][simbolCurent];
+            if (!TA.TryGetValue(stareCurenta, out var linie)
+                || !linie.TryGetValue(simbolCurent, out var actiune))
+            {
+                Console.WriteLine($"Eroare: sintaxa invalida la '{simbolCurent}' (starea {stareCurenta}).");
+                return false;
+            }
 
             if (actiune == "acc")
             {
-                Console.WriteLine("sirul este acceptat");
-                return;
+                Console.WriteLine("Sirul este acceptat.");
+                return true;
             }
 
             if (actiune.StartsWith('d'))
@@ -214,7 +279,7 @@ internal class Program
                 });
                 
                 pozitieIntrare++;
-                Console.WriteLine($"deplasare ({actiune}): s-a pus '{simbolCurent}' cu starea {stareNoua} pe stiva");
+                Console.WriteLine($"Deplasare ({actiune}): s-a pus '{simbolCurent}' cu starea {stareNoua} pe stiva.");
             }
             else if (actiune.StartsWith('r'))
             {
@@ -233,8 +298,8 @@ internal class Program
                 if (!TS.TryGetValue(stareAnterioara, out var value1) ||
                     !value1.TryGetValue(productie.Stanga, out var stareSalt))
                 {
-                    Console.WriteLine($"eroare în TS pentru starea {stareAnterioara} si neterminalul {productie.Stanga}");
-                    return;
+                    Console.WriteLine($"Eroare în TS pentru starea {stareAnterioara} si neterminalul {productie.Stanga}.");
+                    return false;
                 }
 
                 stiva.Push(new ElementStiva
@@ -243,8 +308,7 @@ internal class Program
                     Stare = stareSalt
                 });
 
-                Console.WriteLine($"reducere ({actiune}): s-a aplicat {productie.Stanga} -> " +
-                                  $"{string.Join("", productie.Dreapta)}, salt la starea {stareSalt}");
+                Console.WriteLine($"Reducere ({actiune}): s-a aplicat {productie}, salt la starea {stareSalt}.");
             }
         }
     }

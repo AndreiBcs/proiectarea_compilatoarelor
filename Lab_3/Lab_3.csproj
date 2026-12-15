@@ -8,7 +8,9 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Lab_1\Lab_2.csproj" />
+        <ProjectReference Include="..\Lab_1\Lab_1.csproj" />
+        <ProjectReference Include="..\Lab_2\Lab_2.csproj" />
+        <None Include="..\Lab_1\Data\gramatica.in.json" Link="Data\gramatica.in.json" CopyToOutputDirectory="Always" />
     </ItemGroup>
     
 </Project>

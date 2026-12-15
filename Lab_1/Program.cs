@@ -5,10 +5,58 @@ namespace Lab_1;
 
 public class Gramatica
 {
+    public const string SirVid = "λ";
+    public const string Sfarsit = "$";
+
     public List<string> Neterminale { get; init; } = new();
     public List<string> Terminale { get; init; } = new();
     public string Start { get; init; } = "";
     public Dictionary<string, List<string>> Productii { get; init; } = new();
+
+    public static Gramatica CitesteDinFisier(string? cale = null)
+    {
+        cale ??= Path.Combine(AppContext.BaseDirectory, "Data", "gramatica.in.json");
+        var gramatica = JsonSerializer.Deserialize<Gramatica>(File.ReadAllText(cale))
+            ?? throw new FormatException("Fisierul nu contine o gramatica.");
+        gramatica.Valideaza();
+        return gramatica;
+    }
+
+    private void Valideaza()
+    {
+        if (Neterminale is null || Terminale is null || Productii is null || !Neterminale.Contains(Start))
+            throw new FormatException("Gramatica sau simbolul de start este invalid.");
+
+        var simboluri = Neterminale.Concat(Terminale).ToArray();
+        if (simboluri.Any(s => string.IsNullOrEmpty(s) || s.Any(char.IsWhiteSpace) || s is SirVid or Sfarsit)
+            || simboluri.Distinct().Count() != simboluri.Length)
+            throw new FormatException("Simbolurile trebuie sa fie distincte, fara spatii. λ si $ sunt rezervate.");
+
+        foreach (var (stanga, alternative) in Productii)
+        {
+            if (!Neterminale.Contains(stanga) || alternative is null)
+                throw new FormatException($"Productii invalide pentru '{stanga}'.");
+        }
+    }
+
+    public static List<string> SeparaSimboluri(string text, IEnumerable<string> simboluri)
+    {
+        var vocabular = simboluri.OrderByDescending(s => s.Length).ToArray();
+        List<string> rezultat = [];
+        foreach (var fragment in text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+        {
+            for (var pozitie = 0; pozitie < fragment.Length;)
+            {
+                var simbol = vocabular.FirstOrDefault(s =>
+                    fragment.AsSpan(pozitie).StartsWith(s, StringComparison.Ordinal))
+                    ?? throw new FormatException($"Simbol necunoscut in '{fragment[pozitie..]}'.");
+                rezultat.Add(simbol);
+                pozitie += simbol.Length;
+            }
+        }
+        return rezultat;
+    }
+
     public override string ToString()
     {
         var sb = new StringBuilder();
@@ -35,15 +83,14 @@ internal enum TipDerivare
 internal class Program
 {
     private const string DataInPath = "Data/gramatica.in.json";
-    private const string SirVid = "λ";
     private const int LungimeMaxSir = 60;
     private const int NumarSiruri = 10;
     
     private static void Main()
     {
-        var gramatica = JsonSerializer.Deserialize<Gramatica>(File.ReadAllText(DataInPath))!;
+        var gramatica = Gramatica.CitesteDinFisier(DataInPath);
         
-        Console.WriteLine(gramatica + "\n\nApasa S pentru derivare extrem stanga; D pentru derivare extrem dreapta");
+        Console.WriteLine(gramatica + "\n\nApasa S pentru derivare extrem stanga; D pentru derivare extrem dreapta.");
 
         var tipDerivare = CitesteTipDerivare();
 
@@ -142,7 +189,7 @@ internal class Program
     {
         var randomKey = Random.Shared.Next(0, productii[neterminal].Count);
         
-        return productii[neterminal][randomKey] == SirVid 
+        return productii[neterminal][randomKey] == Gramatica.SirVid
             ? "" 
             : productii[neterminal][randomKey];
     }
