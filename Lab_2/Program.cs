@@ -200,7 +200,7 @@ internal class Program
         }
 
         var intrare = inputLine.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        AnalizorLR.Analizeaza(intrare, ProductieLR.GetProductii(), TA, TS);
+        AnalizorLR.Analizeaza(intrare, ProductieLR.GetProductii(), TA, TS, null, null);
     }
 }
 
@@ -232,11 +232,12 @@ public static class AnalizorLR
         string Celule(IEnumerable<string> valori) => string.Concat(valori.Select(v => v.PadLeft(latime)));
     }
 
-    public static bool Analizeaza(
-        IReadOnlyList<string> intrare,
+    public static bool Analizeaza(IReadOnlyList<string> intrare,
         IReadOnlyList<ProductieLR> productii,
         Dictionary<int, Dictionary<string, string>> TA,
-        Dictionary<int, Dictionary<string, int>> TS)
+        Dictionary<int, Dictionary<string, int>> TS,
+        Action<int>? laDeplasare = null,
+        Action<ProductieLR>? laReducere = null)
     {
         if (intrare.Contains(Gramatica.Sfarsit))
         {
@@ -277,6 +278,7 @@ public static class AnalizorLR
                     Stare = stareNoua
                 });
                 
+                laDeplasare?.Invoke(pozitieIntrare);
                 pozitieIntrare++;
                 Console.WriteLine($"Deplasare ({actiune}): s-a pus '{simbolCurent}' cu starea {stareNoua} pe stiva.");
             }
@@ -284,6 +286,7 @@ public static class AnalizorLR
             {
                 var numarProductie = int.Parse(actiune[1..]);
                 var productie = productii.First(p => p.Numar == numarProductie);
+                laReducere?.Invoke(productie);
 
                 var elementeDeSters = productie.Dreapta.Count;
 

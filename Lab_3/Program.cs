@@ -20,7 +20,7 @@ internal class Articol
     }
 }
 
-internal static class Program
+public static class Program
 {
     private static int Main()
     {
@@ -46,7 +46,7 @@ internal static class Program
                 return 0;
 
             var intrare = Gramatica.SeparaSimboluri(linie, gramatica.Terminale);
-            return AnalizorLR.Analizeaza(intrare, productii, ta, ts) ? 0 : 1;
+            return AnalizorLR.Analizeaza(intrare, productii, ta, ts, null, null) ? 0 : 1;
         }
         catch (Exception ex)
         {
@@ -70,7 +70,7 @@ internal static class Program
         Console.WriteLine();
     }
 
-    private static Dictionary<string, HashSet<string>> CalculeazaPrim(
+    public static Dictionary<string, HashSet<string>> CalculeazaPrim(
         Gramatica gramatica, List<ProductieLR> productii)
     {
         var prim = new Dictionary<string, HashSet<string>>();
@@ -124,7 +124,7 @@ internal static class Program
         return rezultat;
     }
 
-    private static Dictionary<string, HashSet<string>> CalculeazaUrm(
+    public static Dictionary<string, HashSet<string>> CalculeazaUrm(
         Gramatica gramatica, 
         List<ProductieLR> productii,
         Dictionary<string, HashSet<string>> prim)
@@ -169,7 +169,7 @@ internal static class Program
         return urm;
     }
 
-    private static void GenereazaTabele(
+    public static void GenereazaTabele(
         Gramatica gramatica,
         List<ProductieLR> productii,
         Dictionary<string, HashSet<string>> urm,

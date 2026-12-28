@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Lab_1\Lab_1.csproj" />
+        <ProjectReference Include="..\Lab_2\Lab_2.csproj" />
+        <ProjectReference Include="..\Lab_3\Lab_3.csproj" />
+        <None Include="Data\expresii.in.json" CopyToOutputDirectory="Always" />
+    </ItemGroup>
+
+</Project>
